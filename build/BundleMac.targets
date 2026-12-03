@@ -1,0 +1,27 @@
+<Project>
+  <Target Name="BundleHarmonyMac" AfterTargets="Publish"
+          Condition="'$(RuntimeIdentifier)' == 'osx-arm64' and $([MSBuild]::IsOSPlatform('OSX'))">
+    <PropertyGroup>
+      <MacPublishDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))</MacPublishDir>
+      <MacBundleDir>$([MSBuild]::NormalizePath('$(MacPublishDir)', '..', 'HarmonyOverlay.app'))</MacBundleDir>
+      <MacBridgeSource>$(MSBuildThisFileDirectory)../src/Harmony.Capture/native/HarmonyAudio.m</MacBridgeSource>
+      <MacExeDir>$(MacBundleDir)/Contents/MacOS</MacExeDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(MacExeDir)" />
+    <ItemGroup>
+      <MacPayload Include="$(MacPublishDir)**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(MacPayload)" DestinationFiles="@(MacPayload->'$(MacExeDir)/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)Info.plist" DestinationFiles="$(MacBundleDir)/Contents/Info.plist" />
+    <XmlPoke XmlInputPath="$(MacBundleDir)/Contents/Info.plist"
+             Query="/plist/dict/key[.='CFBundleShortVersionString']/following-sibling::string[1]" Value="$(Version)" />
+    <Exec Command="xcrun clang -arch arm64 -mmacosx-version-min=15.0 -dynamiclib -fobjc-arc -fvisibility=hidden -framework Foundation -framework CoreAudio -framework AudioToolbox &quot;$(MacBridgeSource)&quot; -o &quot;$(MacExeDir)/libHarmonyAudio.dylib&quot;" />
+    <Exec Command="chmod +x &quot;$(MacExeDir)/HarmonyOverlay&quot;" />
+    <ItemGroup>
+      <MacDylib Include="$(MacExeDir)/**/*.dylib" />
+    </ItemGroup>
+    <Exec Command="codesign --force --sign - --timestamp=none &quot;%(MacDylib.FullPath)&quot;" />
+    <Exec Command="codesign --force --sign - --timestamp=none &quot;$(MacBundleDir)&quot;" />
+    <Message Text="Mac app: $(MacBundleDir)" Importance="high" />
+  </Target>
+</Project>

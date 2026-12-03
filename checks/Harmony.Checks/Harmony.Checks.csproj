@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Harmony.Core/Harmony.Core.csproj" />
+    <ProjectReference Include="../../src/Harmony.Capture/Harmony.Capture.csproj" />
+    <ProjectReference Include="../../src/Harmony.Runtime/Harmony.Runtime.csproj" />
+    <Compile Include="../../src/Harmony.Desktop/HarmonyDisplay.cs" Link="HarmonyDisplay.cs" />
+  </ItemGroup>
+</Project>

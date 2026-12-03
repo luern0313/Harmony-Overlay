@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Harmony.Core/Harmony.Core.csproj" />
+    <InternalsVisibleTo Include="HarmonyOverlay" />
+    <InternalsVisibleTo Include="Harmony.Checks" />
+  </ItemGroup>
+</Project>

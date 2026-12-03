@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Harmony.Core/Harmony.Core.csproj" />
+    <PackageReference Include="NAudio.Core" Version="3.2.0" />
+  </ItemGroup>
+</Project>

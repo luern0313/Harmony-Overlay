@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>local.harmony.overlay</string>
+  <key>CFBundleExecutable</key><string>HarmonyOverlay</string>
+  <key>CFBundleName</key><string>Harmony Overlay</string>
+  <key>CFBundleDisplayName</key><string>和弦悬浮窗</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string/>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSAudioCaptureUsageDescription</key><string>在本机读取电脑正在播放的声音，以显示和弦与调性。音频不会上传或保存。</string>
+</dict>
+</plist>

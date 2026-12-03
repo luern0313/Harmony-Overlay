@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/checks/">
+    <Project Path="checks/Harmony.Benchmark/Harmony.Benchmark.csproj" />
+    <Project Path="checks/Harmony.Checks/Harmony.Checks.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Harmony.Capture/Harmony.Capture.csproj" />
+    <Project Path="src/Harmony.Core/Harmony.Core.csproj" />
+    <Project Path="src/Harmony.Desktop/Harmony.Desktop.csproj" />
+    <Project Path="src/Harmony.Runtime/Harmony.Runtime.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Harmony.Checks" />
+    <InternalsVisibleTo Include="Harmony.Runtime" />
+  </ItemGroup>
+</Project>
