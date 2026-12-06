@@ -114,7 +114,7 @@ internal sealed class OverlayWindow : Window
             Orientation = Orientation.Horizontal, Spacing = 7, Margin = new(16, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false
         };
-        using var icon = AssetLoader.Open(new Uri("avares://HarmonyOverlay/Assets/logo-keyboard.png"));
+        using var icon = AssetLoader.Open(new Uri("avares://HarmonyOverlay/Assets/logo.png"));
         var brand = new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 5,
