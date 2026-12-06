@@ -5,6 +5,9 @@
     <Version>1.0.0</Version>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">
+    <PublishSingleFile>true</PublishSingleFile>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Harmony.Core/Harmony.Core.csproj" />
     <ProjectReference Include="../Harmony.Capture/Harmony.Capture.csproj" />
@@ -15,7 +18,8 @@
     <HarmonyPublishModel Include="chord_worker.py;harmony_btc.py;harmony_cqt_plan.py;harmony_pitch_views.py;harmony_beat_clock.py;harmony_beat_this_live.py;harmony_rhythm_pause.py" />
     <None Include="../../models/*.py" Link="models/%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
-    <None Update="@(HarmonyPublishModel->'../../models/%(Identity)')" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="@(HarmonyPublishModel->'../../models/%(Identity)')" CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
   </ItemGroup>
   <Target Name="ValidateHarmonyPublishModels" BeforeTargets="PrepareForPublish">
     <Error Condition="!Exists('../../models/%(HarmonyPublishModel.Identity)')"

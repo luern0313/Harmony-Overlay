@@ -57,6 +57,23 @@
 
    逐文件复现标准包时，请使用相同的源码、.NET SDK 和 NuGet 依赖版本。Windows x64 发布验证使用 .NET SDK `10.0.404`。
 
+#### macOS
+
+1. 使用 Apple Silicon Mac、macOS 15 或更新版本，准备 .NET 10 SDK 和包含 macOS SDK 的 Xcode 或 Command Line Tools。在源码根目录运行：
+
+   ```text
+   dotnet publish src/Harmony.Desktop -c Release -r osx-arm64 --self-contained true -o artifacts/mac-arm64/publish
+   ```
+
+2. 构建完成后先安装模型。准备 PowerShell 7 和 arm64 Python 3.13，在源码根目录运行：
+
+   ```text
+   pwsh -File ./scripts/Initialize-Models.ps1 -Python python3.13 -AppDirectory ./artifacts/mac-arm64/HarmonyOverlay.app
+   ```
+
+   模型与配置保存在 `~/Library/Application Support/HarmonyOverlay`。
+3. 安装完成后打开 `artifacts/mac-arm64/HarmonyOverlay.app`，按系统提示允许录制系统音频。
+
 #### 模型安装脚本参数
 
 Windows 使用默认构建输出时，也可以在源码根目录运行安装脚本。

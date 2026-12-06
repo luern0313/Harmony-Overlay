@@ -40,6 +40,7 @@ internal static class ChordWorkerPlanCheck
         string beatDirectory = Path.Combine(root, "rhythm"), assets = Path.Combine(beatDirectory, "assets.json");
         try
         {
+            CheckMacConfiguration(root);
             Directory.CreateDirectory(Path.GetDirectoryName(checkpoint)!);
             Directory.CreateDirectory(beatDirectory);
             foreach (string file in new[] { python, script, checkpoint, assets }) File.WriteAllText(file, "");
@@ -94,5 +95,40 @@ internal static class ChordWorkerPlanCheck
             Directory.Delete(root);
         }
         Console.WriteLine("Worker launch plan | chord and rhythm routes, relative paths and profile assets passed");
+    }
+
+    private static void CheckMacConfiguration(string root)
+    {
+        string app = Path.Combine(root, "HarmonyOverlay.app", "Contents", "MacOS");
+        string userData = Path.Combine(root, "user-data");
+        string userConfig = Path.Combine(userData, "harmony-model.json");
+        string userCache = Path.Combine(root, "user-cache");
+        string customCache = Path.Combine(root, "custom-cache");
+
+        Directory.CreateDirectory(userData);
+        try
+        {
+            if (LocalChordModel.FindConfiguration(app, userData) != Path.Combine(app, "harmony-model.json"))
+                throw new Exception("A legacy packaged config must remain readable.");
+            File.WriteAllText(userConfig, "{}");
+            if (LocalChordModel.FindConfiguration(app, userData) != userConfig)
+                throw new Exception("macOS must prefer the per-user configuration.");
+
+            foreach (string? configured in new string?[] { null, "cache" })
+            {
+                var environment = ChordWorkerPlan.CreateWorkerEnvironment(app, configured, userCache);
+                if (environment["NUMBA_CACHE_DIR"] != userCache ||
+                    environment["MPLCONFIGDIR"] != Path.Combine(userCache, "mpl") ||
+                    environment["PYTHONDONTWRITEBYTECODE"] != "1")
+                    throw new Exception("macOS worker caches must stay outside the signed app bundle.");
+            }
+            if (ChordWorkerPlan.CreateWorkerEnvironment(app, customCache, userCache)["NUMBA_CACHE_DIR"] != customCache)
+                throw new Exception("A custom cache outside the bundle must remain supported.");
+        }
+        finally
+        {
+            File.Delete(userConfig);
+            Directory.Delete(userData);
+        }
     }
 }

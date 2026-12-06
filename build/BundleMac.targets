@@ -1,27 +1,56 @@
 <Project>
   <Target Name="BundleHarmonyMac" AfterTargets="Publish"
-          Condition="'$(RuntimeIdentifier)' == 'osx-arm64' and $([MSBuild]::IsOSPlatform('OSX'))">
+          Condition="'$(RuntimeIdentifier)' == 'osx-arm64' and '$(PublishSingleFile)' == 'true' and $([MSBuild]::IsOSPlatform('OSX'))">
     <PropertyGroup>
       <MacPublishDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))</MacPublishDir>
       <MacBundleDir>$([MSBuild]::NormalizePath('$(MacPublishDir)', '..', 'HarmonyOverlay.app'))</MacBundleDir>
+      <MacBundleStageId>$([System.Guid]::NewGuid().ToString('N'))</MacBundleStageId>
+      <MacBundleStage>$([MSBuild]::NormalizePath('$(MacPublishDir)', '..', '.harmony-bundle-$(MacBundleStageId)'))</MacBundleStage>
+      <MacStagedApp>$(MacBundleStage)/HarmonyOverlay.app</MacStagedApp>
+      <MacPreviousApp>$(MacBundleStage)/previous.app</MacPreviousApp>
       <MacBridgeSource>$(MSBuildThisFileDirectory)../src/Harmony.Capture/native/HarmonyAudio.m</MacBridgeSource>
-      <MacExeDir>$(MacBundleDir)/Contents/MacOS</MacExeDir>
+      <MacExeDir>$(MacStagedApp)/Contents/MacOS</MacExeDir>
+      <MacFrameworkDir>$(MacStagedApp)/Contents/Frameworks</MacFrameworkDir>
+      <MacResourceDir>$(MacStagedApp)/Contents/Resources</MacResourceDir>
     </PropertyGroup>
-    <MakeDir Directories="$(MacExeDir)" />
+    <MakeDir Directories="$(MacExeDir);$(MacFrameworkDir);$(MacResourceDir)" />
     <ItemGroup>
-      <MacPayload Include="$(MacPublishDir)**/*" />
+      <MacTool Include="$(MacPublishDir)createdump" Condition="Exists('$(MacPublishDir)createdump')" />
+      <MacLibrary Include="$(MacPublishDir)**/*.dylib" />
+      <MacResource Include="$(MacPublishDir)**/*"
+                   Exclude="$(MacPublishDir)HarmonyOverlay;@(MacTool);@(MacLibrary);$(MacPublishDir)**/*.pdb" />
     </ItemGroup>
-    <Copy SourceFiles="@(MacPayload)" DestinationFiles="@(MacPayload->'$(MacExeDir)/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(MSBuildThisFileDirectory)Info.plist" DestinationFiles="$(MacBundleDir)/Contents/Info.plist" />
-    <XmlPoke XmlInputPath="$(MacBundleDir)/Contents/Info.plist"
+    <Copy SourceFiles="$(MacPublishDir)HarmonyOverlay;@(MacTool)" DestinationFolder="$(MacExeDir)" />
+    <Copy SourceFiles="@(MacLibrary)" DestinationFolder="$(MacFrameworkDir)" />
+    <Copy SourceFiles="@(MacResource)" DestinationFiles="@(MacResource->'$(MacResourceDir)/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)Info.plist" DestinationFiles="$(MacStagedApp)/Contents/Info.plist" />
+    <XmlPoke XmlInputPath="$(MacStagedApp)/Contents/Info.plist"
              Query="/plist/dict/key[.='CFBundleShortVersionString']/following-sibling::string[1]" Value="$(Version)" />
-    <Exec Command="xcrun clang -arch arm64 -mmacosx-version-min=15.0 -dynamiclib -fobjc-arc -fvisibility=hidden -framework Foundation -framework CoreAudio -framework AudioToolbox &quot;$(MacBridgeSource)&quot; -o &quot;$(MacExeDir)/libHarmonyAudio.dylib&quot;" />
+    <Exec Command="xcrun --sdk macosx clang -arch arm64 -mmacosx-version-min=15.0 -dynamiclib -fobjc-arc -fvisibility=hidden -framework Foundation -framework CoreAudio -framework AudioToolbox -install_name @rpath/libHarmonyAudio.dylib &quot;$(MacBridgeSource)&quot; -o &quot;$(MacFrameworkDir)/libHarmonyAudio.dylib&quot;" />
     <Exec Command="chmod +x &quot;$(MacExeDir)/HarmonyOverlay&quot;" />
     <ItemGroup>
-      <MacDylib Include="$(MacExeDir)/**/*.dylib" />
+      <MacDylib Include="$(MacFrameworkDir)/*.dylib" />
     </ItemGroup>
+    <!-- Preserve apphost-relative native-library lookup using links inside the bundle. -->
+    <Exec Command="ln -s &quot;../Frameworks/%(MacDylib.Filename)%(MacDylib.Extension)&quot; &quot;$(MacExeDir)/%(MacDylib.Filename)%(MacDylib.Extension)&quot;" />
     <Exec Command="codesign --force --sign - --timestamp=none &quot;%(MacDylib.FullPath)&quot;" />
-    <Exec Command="codesign --force --sign - --timestamp=none &quot;$(MacBundleDir)&quot;" />
+    <Exec Condition="'@(MacTool)' != ''" Command="chmod +x &quot;$(MacExeDir)/%(MacTool.Filename)%(MacTool.Extension)&quot;" />
+    <Exec Condition="'@(MacTool)' != ''" Command="codesign --force --sign - --timestamp=none &quot;$(MacExeDir)/%(MacTool.Filename)%(MacTool.Extension)&quot;" />
+    <Exec Command="codesign --force --sign - --timestamp=none &quot;$(MacStagedApp)&quot;" />
+    <Exec Command="codesign --verify --deep --strict &quot;$(MacStagedApp)&quot;" />
+    <Exec Command="if [ -e &quot;$(MacBundleDir)&quot; ] || [ -L &quot;$(MacBundleDir)&quot; ]; then&#xA;
+      /bin/mv &quot;$(MacBundleDir)&quot; &quot;$(MacPreviousApp)&quot; || exit 1&#xA;
+    fi&#xA;
+    if /bin/mv &quot;$(MacStagedApp)&quot; &quot;$(MacBundleDir)&quot;; then exit 0; fi&#xA;
+    if [ -e &quot;$(MacPreviousApp)&quot; ] || [ -L &quot;$(MacPreviousApp)&quot; ]; then&#xA;
+      /bin/mv &quot;$(MacPreviousApp)&quot; &quot;$(MacBundleDir)&quot; || exit 1&#xA;
+    fi&#xA;
+    exit 1" />
+    <RemoveDir Directories="$(MacBundleStage)" />
     <Message Text="Mac app: $(MacBundleDir)" Importance="high" />
+    <OnError ExecuteTargets="CleanFailedMacBundleStage" />
+  </Target>
+  <Target Name="CleanFailedMacBundleStage" Condition="'$(MacBundleStage)' != '' and !Exists('$(MacPreviousApp)')">
+    <RemoveDir Directories="$(MacBundleStage)" />
   </Target>
 </Project>

@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <CoreAudio/CoreAudio.h>
+#import <CoreAudio/AudioHardwareTapping.h>
+#import <CoreAudio/CATapDescription.h>
 #import <AudioToolbox/AudioToolbox.h>
 #include <math.h>
 #include <stdbool.h>

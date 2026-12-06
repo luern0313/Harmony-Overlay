@@ -45,15 +45,37 @@ internal sealed record ChordWorkerPlan(string PythonExecutable, string Script, b
         if (rhythmDecoder is not null) arguments.Add("--rhythm-decoder=" + rhythmDecoder);
         if (startRhythmEarly) arguments.Add("--early-rhythm-start");
         if (beatDirectory is not null && settings.ResetRhythmOnSilence) arguments.Add("--rhythm-pause-reset");
+        string? macCache = OperatingSystem.IsMacOS()
+            ? Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "Library", "Caches", "HarmonyOverlay", "numba")
+            : null;
+        var environment = CreateWorkerEnvironment(configDirectory, settings.CacheDirectory, macCache);
+        return new(settings.PythonExecutable, Path.GetFullPath(script), splitReplies,
+            startRhythmEarly ? 2 : LocalChordModel.HistorySeconds, rhythmDecoder, arguments, environment);
+    }
+
+    internal static IReadOnlyDictionary<string, string> CreateWorkerEnvironment(string configDirectory, string? cacheDirectory,
+        string? macCache = null)
+    {
         var environment = new Dictionary<string, string> { ["MPLBACKEND"] = "Agg" };
-        if (!string.IsNullOrWhiteSpace(settings.CacheDirectory))
+        string? cache = string.IsNullOrWhiteSpace(cacheDirectory) ? null : Path.GetFullPath(cacheDirectory, configDirectory);
+        if (macCache is not null)
         {
-            string cache = Path.GetFullPath(settings.CacheDirectory, configDirectory);
+            environment["PYTHONDONTWRITEBYTECODE"] = "1";
+            if (cache is null || IsInsideAppBundle(cache)) cache = macCache;
+        }
+        if (cache is not null)
+        {
             environment["NUMBA_CACHE_DIR"] = cache;
             environment["MPLCONFIGDIR"] = Path.Combine(cache, "mpl");
         }
-        return new(settings.PythonExecutable, Path.GetFullPath(script), splitReplies,
-            startRhythmEarly ? 2 : LocalChordModel.HistorySeconds, rhythmDecoder, arguments, environment);
+        return environment;
+    }
+
+    private static bool IsInsideAppBundle(string path)
+    {
+        for (DirectoryInfo? dir = new(path); dir is not null; dir = dir.Parent)
+            if (dir.Name.EndsWith(".app", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     private sealed record Settings(string? PythonExecutable, string? BtcDirectory, string? CacheDirectory, string? BeatDirectory,

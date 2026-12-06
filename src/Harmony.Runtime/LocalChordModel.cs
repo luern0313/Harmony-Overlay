@@ -55,11 +55,39 @@ internal sealed class LocalChordModel : IChordSampleWorker, IDisposable
             _splitBeat ? line => DecodeRhythmTail(line, plan.RhythmDecoder) : null, diagnostic);
     }
 
-    public static LocalChordModel? TryCreate() => TryCreateFromDirectory(AppContext.BaseDirectory, diagnostic: ModelWorkerLog.Write);
+    public static LocalChordModel? TryCreate()
+    {
+        string root = AppContext.BaseDirectory;
+        string? userData = OperatingSystem.IsMacOS()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "HarmonyOverlay")
+            : null;
+        return TryCreate(FindConfiguration(root, userData), FindWorkerScript(root), diagnostic: ModelWorkerLog.Write);
+    }
 
     internal static LocalChordModel? TryCreateFromDirectory(string root, bool traceTiming = false, Action<string>? diagnostic = null) =>
-        TryCreate(Path.Combine(root, "harmony-model.json"), Path.Combine(root, "models", "chord_worker.py"),
+        TryCreate(FindConfiguration(root), FindWorkerScript(root),
             traceTiming: traceTiming, diagnostic: diagnostic);
+
+    internal static string FindConfiguration(string root, string? userData = null)
+    {
+        const string filename = "harmony-model.json";
+        if (userData is not null)
+        {
+            string userConfig = Path.Combine(userData, filename);
+            if (File.Exists(userConfig)) return userConfig;
+        }
+        return Path.Combine(root, filename);
+    }
+
+    private static string FindWorkerScript(string root)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            string resourceScript = Path.GetFullPath(Path.Combine(root, "..", "Resources", "models", "chord_worker.py"));
+            if (File.Exists(resourceScript)) return resourceScript;
+        }
+        return Path.Combine(root, "models", "chord_worker.py");
+    }
 
     internal static LocalChordModel? TryCreate(string config, string script, bool beatEnabled = true, bool btcEnabled = true,
         bool splitBeat = false, bool traceTiming = false, Action<string>? diagnostic = null)
